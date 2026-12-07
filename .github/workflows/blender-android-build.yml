@@ -86,3 +86,5 @@ jobs:
           path: ${{ runner.temp }}/blender/build_android_release/**/*.apk
           if-no-files-found: error
           retention-days: 14
+
+# Re-triggered by repository automation to start the ARM64 APK build.
