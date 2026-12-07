@@ -7,9 +7,12 @@ BLENDER_BRANCH="${BLENDER_BRANCH:-android}"
 WORK_ROOT="${BLENDER_WORK_ROOT:-$PWD/.work/blender}"
 SOURCE_DIR="${BLENDER_SOURCE_DIR:-$WORK_ROOT/source}"
 BUILD_DIR="${BLENDER_BUILD_DIR:-$WORK_ROOT/build_android_release}"
+BUILD_JOBS="${BLENDER_BUILD_JOBS:-2}"
 
 log() { printf '[blender-movil] %s\n' "$*"; }
 die() { printf '[blender-movil] ERROR: %s\n' "$*" >&2; exit 1; }
+
+[[ "$BUILD_JOBS" =~ ^[1-9][0-9]*$ ]] || die "BLENDER_BUILD_JOBS must be a positive integer."
 
 for cmd in git git-lfs cmake ninja python3 java svn; do
   command -v "$cmd" >/dev/null 2>&1 || die "Missing required command: $cmd"
@@ -40,14 +43,14 @@ cd "$SOURCE_DIR"
 log "Updating Blender sources and Android dependency submodule"
 make update
 
-log "Building Blender Android binary (release, Ninja, ccache)"
-make android release ninja ccache
+log "Building Blender Android binary (release, Ninja, ccache; jobs=$BUILD_JOBS)"
+make -j"$BUILD_JOBS" android release ninja ccache
 
 [[ -d "$BUILD_DIR" ]] || die "Expected build directory was not created: $BUILD_DIR"
 cd "$BUILD_DIR"
 
-log "Assembling Android APK with Gradle"
-ninja gradle_assemble
+log "Assembling Android APK with Gradle (jobs=$BUILD_JOBS)"
+ninja -j"$BUILD_JOBS" gradle_assemble
 
 APK_PATH="$(find . -type f -name '*.apk' -print -quit)"
 [[ -n "$APK_PATH" ]] || die "Gradle target completed but no APK was found under $BUILD_DIR"
